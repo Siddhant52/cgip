@@ -9,3 +9,15 @@ output "subnet_ids" {
 output "worker_sg_id" {
   value = aws_security_group.worker.id
 }
+
+output "uploads_bucket" {
+  value = aws_s3_bucket.uploads.bucket
+}
+
+output "results_bucket" {
+  value = aws_s3_bucket.results.bucket
+}
+
+output "models_bucket" {
+  value = aws_s3_bucket.models.bucket
+}
