@@ -19,6 +19,9 @@
 - http_req_duration: avg 251ms, p95 405.45ms (threshold <1500ms PASS)
 - This simultaneously proved quota enforcement under concurrent load
 
-## D5.8 Cost per 1,000 inferences (tenant-b, ~200 processed)
-- avg cost/request: $0.00003692
-- cost per 1,000 inferences: $0.0369
+## D5.8 Cost per 1,000 inferences (tenant-b, 115 processed before queue purge)
+- requests processed: 115
+- total attribution cost: $0.004302
+- avg cost/request: $0.00003741
+- cost per 1,000 inferences: $0.0374
+- Note: 200 jobs accepted by API, 115 processed in ~4 min (single Fargate worker at ~2.3s/job); remaining ~85 purged. Bottleneck: single worker -> needs queue-depth autoscaling / batching.
