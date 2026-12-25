@@ -1,0 +1,24 @@
+# Day 5 - CI/CD OIDC + k6 load test evidence
+
+## D5.1-D5.4 GitHub Actions OIDC keyless deploy
+- OIDC provider: token.actions.githubusercontent.com
+- Deploy role: cgip-dev-github-deploy
+- Trust supports classic + immutable sub claims:
+  repo:Siddhant52/cgip:ref:refs/heads/main
+  repo:Siddhant52@237064492/cgip@1510554682:ref:refs/heads/main
+- Workflow: .github/workflows/deploy.yml on push to main
+- Steps: OIDC auth -> ECR login -> docker build/push :v1 -> ecs update-service --force-new-deployment -> aws ecs wait services-stable
+- No AWS access keys stored in GitHub (only role ARN secret)
+- Result: ECR v1 pushed 14:47 UTC, ECS deployment steady, Running: 1
+
+## D5.7 k6 load test (tenant-b)
+- Scenario: ramping-arrival-rate 1 RPS 60s + 2 RPS 60s (~150s)
+- total requests sent: 209
+- HTTP 202 accepted: 200 (95.69%)
+- HTTP 429 quota-exceeded: 9 (4.30%) -- expected because quota_limit was set to 200
+- http_req_duration: avg 251ms, p95 405.45ms (threshold <1500ms PASS)
+- This simultaneously proved quota enforcement under concurrent load
+
+## D5.8 Cost per 1,000 inferences (tenant-b, ~200 processed)
+- avg cost/request: $0.00003692
+- cost per 1,000 inferences: $0.0369
