@@ -24,7 +24,10 @@ resource "aws_iam_role" "github_deploy" {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
         }
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = "repo:Siddhant52/cgip:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:Siddhant52/cgip:ref:refs/heads/main",
+            "repo:Siddhant52@237064492/cgip@1510554682:ref:refs/heads/main"
+          ]
         }
       }
     }]
