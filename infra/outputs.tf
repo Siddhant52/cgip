@@ -69,3 +69,15 @@ output "ecs_service_name" {
 output "task_definition_arn" {
   value = aws_ecs_task_definition.worker.arn
 }
+
+output "user_pool_id" {
+  value = aws_cognito_user_pool.main.id
+}
+
+output "user_pool_client_id" {
+  value = aws_cognito_user_pool_client.cli.id
+}
+
+output "user_pool_issuer" {
+  value = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
+}
