@@ -45,3 +45,15 @@ output "worker_role_arn" {
 output "exec_role_arn" {
   value = aws_iam_role.ecs_exec.arn
 }
+
+output "ecr_repo_url" {
+  value = aws_ecr_repository.worker.repository_url
+}
+
+output "log_group" {
+  value = aws_cloudwatch_log_group.worker.name
+}
+
+output "alarm_topic_arn" {
+  value = aws_sns_topic.alarms.arn
+}
