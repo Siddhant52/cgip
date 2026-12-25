@@ -37,3 +37,11 @@ output "jobs_queue_url" {
 output "dlq_url" {
   value = aws_sqs_queue.dlq.url
 }
+
+output "worker_role_arn" {
+  value = aws_iam_role.worker.arn
+}
+
+output "exec_role_arn" {
+  value = aws_iam_role.ecs_exec.arn
+}
