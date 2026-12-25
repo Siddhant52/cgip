@@ -81,3 +81,15 @@ output "user_pool_client_id" {
 output "user_pool_issuer" {
   value = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.main.id}"
 }
+
+output "api_url" {
+  value = aws_apigatewayv2_api.main.api_endpoint
+}
+
+output "submit_lambda_arn" {
+  value = aws_lambda_function.submit.arn
+}
+
+output "status_lambda_arn" {
+  value = aws_lambda_function.status.arn
+}
