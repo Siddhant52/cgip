@@ -4,6 +4,7 @@ import json
 import os
 import time
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import boto3
 import numpy as np
@@ -161,9 +162,9 @@ def process_message(msg, model, preprocess, cam_gen):
         ExpressionAttributeValues={
             ":s": "COMPLETE",
             ":p": pred_class,
-            ":c": pred_confidence,
-            ":v": vcpu_seconds,
-            ":e": estimated_cost,
+            ":c": Decimal(str(round(pred_confidence, 6))),
+            ":v": Decimal(str(round(vcpu_seconds, 4))),
+            ":e": Decimal(str(round(estimated_cost, 8))),
             ":t": datetime.now(timezone.utc).isoformat(),
             ":rk": pred_key,
             ":ck": cam_key,
