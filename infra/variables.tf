@@ -21,3 +21,8 @@ variable "suffix" {
 variable "alarm_email" {
   type = string
 }
+
+variable "quota_limit" {
+  type    = number
+  default = 5
+}
