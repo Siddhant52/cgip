@@ -57,3 +57,15 @@ output "log_group" {
 output "alarm_topic_arn" {
   value = aws_sns_topic.alarms.arn
 }
+
+output "ecs_cluster_name" {
+  value = aws_ecs_cluster.main.name
+}
+
+output "ecs_service_name" {
+  value = aws_ecs_service.worker.name
+}
+
+output "task_definition_arn" {
+  value = aws_ecs_task_definition.worker.arn
+}
