@@ -105,3 +105,7 @@ output "dlq_alarm_name" {
 output "api_5xx_alarm_name" {
   value = aws_cloudwatch_metric_alarm.api_5xx.alarm_name
 }
+
+output "github_deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}
