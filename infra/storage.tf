@@ -1,17 +1,20 @@
 # --- S3 buckets: uploads, results, models ---
 resource "aws_s3_bucket" "uploads" {
-  bucket = "${local.name}-uploads-${var.suffix}"
-  tags   = { Name = "${local.name}-uploads" }
+  bucket        = "${local.name}-uploads-${var.suffix}"
+  force_destroy = true
+  tags          = { Name = "${local.name}-uploads" }
 }
 
 resource "aws_s3_bucket" "results" {
-  bucket = "${local.name}-results-${var.suffix}"
-  tags   = { Name = "${local.name}-results" }
+  bucket        = "${local.name}-results-${var.suffix}"
+  force_destroy = true
+  tags          = { Name = "${local.name}-results" }
 }
 
 resource "aws_s3_bucket" "models" {
-  bucket = "${local.name}-models-${var.suffix}"
-  tags   = { Name = "${local.name}-models" }
+  bucket        = "${local.name}-models-${var.suffix}"
+  force_destroy = true
+  tags          = { Name = "${local.name}-models" }
 }
 
 # Block all public access on all three buckets
