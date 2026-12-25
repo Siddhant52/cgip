@@ -29,3 +29,11 @@ output "jobs_table" {
 output "quotas_table" {
   value = aws_dynamodb_table.quotas.name
 }
+
+output "jobs_queue_url" {
+  value = aws_sqs_queue.jobs.url
+}
+
+output "dlq_url" {
+  value = aws_sqs_queue.dlq.url
+}
