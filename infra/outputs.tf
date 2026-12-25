@@ -21,3 +21,11 @@ output "results_bucket" {
 output "models_bucket" {
   value = aws_s3_bucket.models.bucket
 }
+
+output "jobs_table" {
+  value = aws_dynamodb_table.jobs.name
+}
+
+output "quotas_table" {
+  value = aws_dynamodb_table.quotas.name
+}
