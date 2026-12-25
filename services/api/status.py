@@ -1,6 +1,7 @@
 """CGIP status Lambda: job record + presigned result URLs."""
 import json
 import os
+import time
 from decimal import Decimal
 
 import boto3
@@ -20,6 +21,10 @@ class DecimalEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
+def log(fields):
+    print(json.dumps(fields, default=str))
+
+
 def _response(status, body):
     return {
         "statusCode": status,
@@ -29,15 +34,9 @@ def _response(status, body):
 
 
 def handler(event, context):
+    t0 = time.time()
+    request_id = getattr(context, "aws_request_id", "-")
     job_id = (event.get("pathParameters") or {}).get("id")
-    if not job_id:
-        return _response(400, {"error": "job_id required"})
-
-    item = jobs_table.get_item(Key={"job_id": job_id}).get("Item")
-    if not item:
-        return _response(404, {"error": "job not found"})
-
-    # Tenant isolation: JWT tenant must match job's tenant.
     claims = (
         event.get("requestContext", {})
         .get("authorizer", {})
@@ -45,9 +44,29 @@ def handler(event, context):
         .get("claims", {})
     )
     tenant_id = claims.get("custom:tenant_id")
+
+    def done(status, body, **extra):
+        rec = {
+            "event": "status",
+            "request_id": request_id,
+            "tenant_id": tenant_id,
+            "job_id": job_id,
+            "status_code": status,
+            "latency_ms": int((time.time() - t0) * 1000),
+        }
+        rec.update(extra)
+        log(rec)
+        return _response(status, body)
+
+    if not job_id:
+        return done(400, {"error": "job_id required"})
+
+    item = jobs_table.get_item(Key={"job_id": job_id}).get("Item")
+    if not item:
+        return done(404, {"error": "job not found"}, found=False)
+
     if item.get("tenant_id") != tenant_id:
-        # Do not leak existence of other tenants' jobs
-        return _response(404, {"error": "job not found"})
+        return done(404, {"error": "job not found"}, found=False, tenant_mismatch=True)
 
     result = {
         "job_id": item["job_id"],
@@ -76,4 +95,4 @@ def handler(event, context):
         result["estimated_cost"] = item.get("estimated_cost")
         result["completed_at"] = item.get("completed_at")
 
-    return _response(200, result)
+    return done(200, result, job_status=result["status"])

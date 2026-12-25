@@ -1,6 +1,7 @@
-"""CGIP submit Lambda: JWT → conditional quota update → PENDING job → SQS."""
+"""CGIP submit Lambda: JWT -> conditional quota update -> PENDING job -> SQS."""
 import json
 import os
+import time
 import uuid
 from datetime import datetime, timezone, timedelta
 
@@ -16,6 +17,10 @@ ddb = boto3.resource("dynamodb")
 jobs_table = ddb.Table(JOBS_TABLE)
 quotas_table = ddb.Table(QUOTAS_TABLE)
 sqs = boto3.client("sqs")
+
+
+def log(fields):
+    print(json.dumps(fields, default=str))
 
 
 def _response(status, body, extra_headers=None):
@@ -46,36 +51,56 @@ def _seconds_until_midnight():
 
 
 def handler(event, context):
+    t0 = time.time()
+    request_id = getattr(context, "aws_request_id", "-")
     tenant_id = _get_tenant(event)
+
+    def done(status, body, extra_headers=None, **extra):
+        rec = {
+            "event": "submit",
+            "request_id": request_id,
+            "tenant_id": tenant_id,
+            "status_code": status,
+            "latency_ms": int((time.time() - t0) * 1000),
+        }
+        rec.update(extra)
+        if status >= 400:
+            rec["error"] = body.get("error") if isinstance(body, dict) else str(body)
+        log(rec)
+        return _response(status, body, extra_headers)
+
     if not tenant_id:
-        return _response(401, {"error": "missing tenant_id claim"})
+        return done(401, {"error": "missing tenant_id claim"})
 
     try:
         body = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
-        return _response(400, {"error": "invalid JSON body"})
+        return done(400, {"error": "invalid JSON body"})
 
     s3_key = body.get("s3_key")
     if not s3_key:
-        return _response(400, {"error": "s3_key required"})
+        return done(400, {"error": "s3_key required"})
 
-    # Idempotency: if Idempotency-Key header is present, use it as job_id.
-    # If a job with that id already exists, return it without burning quota.
     headers = event.get("headers") or {}
     idem_key = headers.get("idempotency-key") or headers.get("Idempotency-Key")
 
     if idem_key:
         existing = jobs_table.get_item(Key={"job_id": idem_key}).get("Item")
         if existing:
-            return _response(202, {
-                "job_id": existing["job_id"],
-                "status": existing.get("status", "PENDING"),
-                "idempotent_replay": True,
-            })
+            return done(
+                202,
+                {
+                    "job_id": existing["job_id"],
+                    "status": existing.get("status", "PENDING"),
+                    "idempotent_replay": True,
+                },
+                job_id=existing["job_id"],
+                idempotent_replay=True,
+            )
 
     job_id = idem_key or str(uuid.uuid4())
 
-    # === THE STAR: conditional quota update (race-safe, no read-then-write) ===
+    # Conditional quota update (race-safe, no read-then-write)
     today = _today_utc()
     try:
         quotas_table.update_item(
@@ -86,37 +111,48 @@ def handler(event, context):
         )
     except ClientError as e:
         if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return _response(
+            retry = _seconds_until_midnight()
+            return done(
                 429,
                 {
                     "error": "daily quota exceeded",
                     "tenant_id": tenant_id,
                     "quota_limit": QUOTA_LIMIT,
-                    "retry_after_seconds": _seconds_until_midnight(),
+                    "retry_after_seconds": retry,
                 },
-                extra_headers={"Retry-After": str(_seconds_until_midnight())},
+                extra_headers={"Retry-After": str(retry)},
+                quota_exceeded=True,
             )
         raise
 
-    # Write PENDING job (TTL 24h)
     expires = int(datetime.now(timezone.utc).timestamp()) + 86400
-    jobs_table.put_item(Item={
-        "job_id": job_id,
-        "tenant_id": tenant_id,
-        "s3_key": s3_key,
-        "status": "PENDING",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "expires_at": expires,
-    })
-
-    # Enqueue for the worker
-    sqs.send_message(
-        QueueUrl=QUEUE_URL,
-        MessageBody=json.dumps({
+    try:
+        jobs_table.put_item(Item={
             "job_id": job_id,
             "tenant_id": tenant_id,
             "s3_key": s3_key,
-        }),
-    )
+            "status": "PENDING",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "expires_at": expires,
+        })
 
-    return _response(202, {"job_id": job_id, "status": "PENDING"})
+        sqs.send_message(
+            QueueUrl=QUEUE_URL,
+            MessageBody=json.dumps({
+                "job_id": job_id,
+                "tenant_id": tenant_id,
+                "s3_key": s3_key,
+            }),
+        )
+    except Exception as e:
+        log({
+            "event": "submit",
+            "request_id": request_id,
+            "tenant_id": tenant_id,
+            "status_code": 500,
+            "error": str(e),
+            "latency_ms": int((time.time() - t0) * 1000),
+        })
+        raise
+
+    return done(202, {"job_id": job_id, "status": "PENDING"}, job_id=job_id)

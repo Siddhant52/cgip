@@ -1,0 +1,33 @@
+# Day 4 - Observability + Cost Governance Evidence
+
+## D4.1 Structured logs
+{"event": "submit", "request_id": "508c1b5e-7aa2-41f6-85d1-203ae564d587",
+ "tenant_id": "tenant-a", "status_code": 202, "latency_ms": 531,
+ "job_id": "61f1f340-e2bf-4d51-96c8-1cdb8b809638"}
+
+## D4.2 Dashboard + alarms
+- Dashboard: cgip-dev-overview (6 widgets)
+- Alarm cgip-dev-dlq-not-empty: SQS visible >= 1, 60s
+- Alarm cgip-dev-api-5xx: API GW 5xx >= 1, 60s
+- HTTP API metric names are 5xx/4xx (not 5XXError/4XXError like REST API)
+- detailed_metrics_enabled = true required on stage
+- Both alarms -> SNS cgip-dev-alarms -> email
+
+## D4.4A DLQ alarm proof
+- Sent poison to DLQ at 13:38 UTC
+- Metric visible: 1.0 at 13:41:00 UTC (~3 min lag)
+- Alarm flipped to ALARM at 13:43:52 UTC
+- SNS email received
+
+## D4.4B API 5xx alarm proof
+- POST /jobs with body [1,2,3] -> HTTP 500
+- Lambda traceback: AttributeError: 'list' object has no attribute 'get' (submit.py line 80)
+- 5xx metric visible: 1.0 at 14:00:00 UTC
+- Alarm flipped to ALARM at 14:01:55 UTC
+- SNS email received
+
+## D4.6 Batch measurement
+- 10 jobs submitted (quota_limit temp 20 -> reverted 5)
+- requests: 10
+- avg cost/request: $___
+- cost per 1,000 inferences: $___

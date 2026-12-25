@@ -93,3 +93,15 @@ output "submit_lambda_arn" {
 output "status_lambda_arn" {
   value = aws_lambda_function.status.arn
 }
+
+output "dashboard_name" {
+  value = aws_cloudwatch_dashboard.main.dashboard_name
+}
+
+output "dlq_alarm_name" {
+  value = aws_cloudwatch_metric_alarm.dlq_not_empty.alarm_name
+}
+
+output "api_5xx_alarm_name" {
+  value = aws_cloudwatch_metric_alarm.api_5xx.alarm_name
+}
