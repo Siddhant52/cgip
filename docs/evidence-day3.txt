@@ -1,0 +1,25 @@
+# Day 3 — API + Auth + Quota Enforcement Evidence
+
+## Test results (2026-12-25)
+- T1 no token -> HTTP 401 {"message":"Unauthorized"}
+- T2 missing s3_key -> HTTP 400 {"error": "s3_key required"}
+- T3 happy path -> HTTP 202 {"job_id": "38fc8ff1-4299-4077-b4e3-d023e50d41f9", "status": "PENDING"}
+- T4 poll -> HTTP 200 COMPLETE:
+    prediction: 281.0 (ImageNet tabby cat)
+    confidence: 0.478738
+    vcpu_seconds: 2.3173
+    estimated_cost: 3.654e-05
+    prediction_url + cam_url: presigned S3 URLs (300s expiry)
+- T5 idempotency -> second POST with same Idempotency-Key returns
+    {"job_id": "idem-1798204985", "idempotent_replay": true}, no extra quota
+- T6 quota exhaustion -> 3x HTTP 202 then HTTP 429:
+    {"error": "daily quota exceeded", "quota_limit": 5, "retry_after_seconds": 38211}
+    header: retry-after: 38210
+    DynamoDB quotas item: tenant-a / day=2026-12-25 / request_count=5
+- T7 tenant isolation -> tenant-b GET tenant-a's job -> HTTP 404 {"error": "job not found"}
+- T8 tenant-b submit -> HTTP 202 (separate quota counter)
+
+## IAM least-privilege (D3.9)
+- submit Lambda role has: logs, dynamodb:UpdateItem (quotas),
+  dynamodb:GetItem/PutItem (jobs), sqs:SendMessage (queue) — NO S3 permissions
+- simulate-principal-policy s3:GetObject on results bucket -> implicitDeny
