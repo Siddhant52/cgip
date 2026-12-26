@@ -272,3 +272,61 @@ resource "aws_lambda_function" "usage" {
     }
   }
 }
+
+
+data "archive_file" "upload_url" {
+  type        = "zip"
+  source_file = "${path.module}/../services/api/upload_url.py"
+  output_path = "${path.module}/.build/upload_url.zip"
+}
+
+resource "aws_iam_role" "upload_url_lambda" {
+  name = "${local.name}-upload-url-lambda-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "upload_url_lambda" {
+  name = "${local.name}-upload-url-lambda-policy"
+  role = aws_iam_role.upload_url_lambda.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "Logs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "arn:aws:logs:${var.region}:*:log-group:/aws/lambda/${local.name}-upload-url*"
+      },
+      {
+        Sid      = "PutUploads"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "${aws_s3_bucket.uploads.arn}/*"
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "upload_url" {
+  filename         = data.archive_file.upload_url.output_path
+  source_code_hash = data.archive_file.upload_url.output_base64sha256
+  function_name    = "${local.name}-upload-url"
+  role             = aws_iam_role.upload_url_lambda.arn
+  handler          = "upload_url.handler"
+  runtime          = "python3.12"
+  timeout          = 10
+  memory_size      = 128
+
+  environment {
+    variables = {
+      UPLOADS_BUCKET = aws_s3_bucket.uploads.bucket
+    }
+  }
+}

@@ -57,3 +57,15 @@ resource "aws_s3_bucket_lifecycle_configuration" "uploads" {
     expiration { days = 1 }
   }
 }
+
+
+resource "aws_s3_bucket_cors_configuration" "uploads" {
+  bucket = aws_s3_bucket.uploads.id
+  cors_rule {
+    allowed_headers = ["*"]
+    allowed_methods = ["PUT", "GET"]
+    allowed_origins = ["*"]
+    expose_headers  = ["ETag"]
+    max_age_seconds = 3000
+  }
+}

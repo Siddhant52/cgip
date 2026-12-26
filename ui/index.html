@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CGIP — Cost-Governed ML Inference</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--err:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+  .container{max-width:860px;margin:0 auto;padding:24px 16px}
+  h1{font-size:1.5rem;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:24px}
+  .card{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid #334155}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+  input[type=text],input[type=password],input[type=email],input[type=file]{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:var(--text);font-size:.95rem}
+  button{cursor:pointer;padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#0f172a;font-weight:600;font-size:.95rem}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.secondary{background:#334155;color:var(--text)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .stat{background:#0f172a;border-radius:8px;padding:12px;border:1px solid #334155}
+  .stat .label{font-size:.75rem;color:var(--muted);text-transform:uppercase}
+  .stat .value{font-size:1.15rem;font-weight:700;margin-top:4px}
+  .msg{margin-top:12px;padding:10px;border-radius:8px;font-size:.9rem;display:none}
+  .msg.ok{display:block;background:rgba(34,197,94,.15);color:var(--ok)}
+  .msg.err{display:block;background:rgba(239,68,68,.15);color:var(--err)}
+  img.result{max-width:100%;border-radius:8px;margin-top:12px;border:1px solid #334155}
+  .hidden{display:none}
+</style>
+</head><body>
+<div class="container">
+  <h1>CGIP — Cost-Governed ML Inference</h1>
+  <div class="sub">JWT auth · daily quota · MobileNetV2 + Grad-CAM · per-tenant cost</div>
+
+  <div class="card" id="authCard">
+    <div class="row" style="margin-top:0;margin-bottom:12px">
+      <button id="tabLogin" class="secondary">Login</button>
+      <button id="tabSignup">Sign Up</button>
+    </div>
+    <div id="loginPane">
+      <label>Username</label><input type="text" id="loginUser" value="selfuser2"/>
+      <label>Password</label><input type="password" id="loginPass" value="SelfUser123!"/>
+      <div class="row"><button id="btnLogin">Login</button></div>
+    </div>
+    <div id="signupPane" class="hidden">
+      <label>Username</label><input type="text" id="suUser" placeholder="newuser"/>
+      <label>Email</label><input type="email" id="suEmail" placeholder="newuser@example.com"/>
+      <label>Password (min 8)</label><input type="password" id="suPass"/>
+      <div class="row"><button id="btnSignup">Create Account</button></div>
+      <label style="margin-top:14px">Confirmation Code</label><input type="text" id="suCode" placeholder="123456"/>
+      <div class="row"><button id="btnConfirm" class="secondary">Confirm</button></div>
+    </div>
+    <div class="msg" id="authMsg"></div>
+  </div>
+
+  <div class="card hidden" id="appCard">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div><strong id="whoami">-</strong></div>
+      <button class="secondary" id="btnLogout">Logout</button>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><div class="label">Requests Used</div><div class="value" id="stUsed">-</div></div>
+      <div class="stat"><div class="label">Remaining</div><div class="value" id="stRem">-</div></div>
+      <div class="stat"><div class="label">Today Cost (USD)</div><div class="value" id="stCost">-</div></div>
+      <div class="stat"><div class="label">Quota Limit</div><div class="value" id="stLimit">-</div></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <input type="file" id="fileInput" accept="image/jpeg,image/png"/>
+      <button id="btnUpload">Upload & Analyze</button>
+      <button id="btnRefresh" class="secondary">Refresh Usage</button>
+    </div>
+    <div class="msg" id="appMsg"></div>
+    <div id="resultBox" class="hidden" style="margin-top:16px">
+      <div class="grid">
+        <div class="stat"><div class="label">Prediction Class</div><div class="value" id="resPred">-</div></div>
+        <div class="stat"><div class="label">Confidence</div><div class="value" id="resConf">-</div></div>
+        <div class="stat"><div class="label">vCPU Seconds</div><div class="value" id="resVcpu">-</div></div>
+        <div class="stat"><div class="label">Estimated Cost</div><div class="value" id="resCost">-</div></div>
+      </div>
+      <img id="resCam" class="result" alt="Grad-CAM"/>
+    </div>
+  </div>
+</div>
+<script>
+const CONFIG={REGION:"__REGION__",CLIENT_ID:"__CLIENT_ID__",API_URL:"__API_URL__"};
+const COGNITO_URL=`https://cognito-idp.${CONFIG.REGION}.amazonaws.com/`;
+let ID_TOKEN=null;
+
+function showMsg(id,t,err){const e=document.getElementById(id);e.textContent=t;e.className="msg "+(err?"err":"ok")}
+function hideMsg(id){document.getElementById(id).className="msg"}
+
+async function cognitoCall(target,body){
+  const res=await fetch(COGNITO_URL,{method:"POST",headers:{"Content-Type":"application/x-amz-json-1.1","X-Amz-Target":`AWSCognitoIdentityProviderService.${target}`},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.message||data.__type||"Cognito error");
+  return data;
+}
+
+document.getElementById("tabLogin").onclick=()=>{document.getElementById("loginPane").classList.remove("hidden");document.getElementById("signupPane").classList.add("hidden");document.getElementById("tabLogin").className="";document.getElementById("tabSignup").className="secondary"};
+document.getElementById("tabSignup").onclick=()=>{document.getElementById("signupPane").classList.remove("hidden");document.getElementById("loginPane").classList.add("hidden");document.getElementById("tabSignup").className="";document.getElementById("tabLogin").className="secondary"};
+
+document.getElementById("btnSignup").onclick=async()=>{
+  hideMsg("authMsg");
+  try{
+    const u=document.getElementById("suUser").value.trim(),e=document.getElementById("suEmail").value.trim(),p=document.getElementById("suPass").value;
+    const d=await cognitoCall("SignUp",{ClientId:CONFIG.CLIENT_ID,Username:u,Password:p,UserAttributes:[{Name:"email",Value:e}]});
+    showMsg("authMsg",`Signup OK for ${u}. Confirmation code email/CLI se milega. UserSub: ${d.UserSub}`,false);
+  }catch(err){showMsg("authMsg","Signup failed: "+err.message,true)}
+};
+
+document.getElementById("btnConfirm").onclick=async()=>{
+  hideMsg("authMsg");
+  try{
+    const u=document.getElementById("suUser").value.trim(),c=document.getElementById("suCode").value.trim();
+    await cognitoCall("ConfirmSignUp",{ClientId:CONFIG.CLIENT_ID,Username:u,ConfirmationCode:c});
+    showMsg("authMsg",`Account ${u} confirmed! Ab Login karo.`,false);
+  }catch(err){showMsg("authMsg","Confirm failed: "+err.message,true)}
+};
+
+document.getElementById("btnLogin").onclick=async()=>{
+  hideMsg("authMsg");
+  try{
+    const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;
+    const d=await cognitoCall("InitiateAuth",{ClientId:CONFIG.CLIENT_ID,AuthFlow:"USER_PASSWORD_AUTH",AuthParameters:{USERNAME:u,PASSWORD:p}});
+    ID_TOKEN=d.AuthenticationResult.IdToken;
+    document.getElementById("whoami").textContent=u;
+    document.getElementById("authCard").classList.add("hidden");
+    document.getElementById("appCard").classList.remove("hidden");
+    await refreshUsage();
+  }catch(err){showMsg("authMsg","Login failed: "+err.message,true)}
+};
+
+document.getElementById("btnLogout").onclick=()=>{ID_TOKEN=null;document.getElementById("appCard").classList.add("hidden");document.getElementById("authCard").classList.remove("hidden")};
+
+async function api(path,opts={}){
+  const res=await fetch(CONFIG.API_URL+path,{...opts,headers:{...(opts.headers||{}),"Authorization":`Bearer ${ID_TOKEN}`}});
+  const t=await res.text();let d={};try{d=JSON.parse(t)}catch{d={raw:t}}
+  if(!res.ok)throw new Error(d.error||d.message||`HTTP ${res.status}`);
+  return d;
+}
+
+async function refreshUsage(){
+  try{
+    const u=await api("/usage");
+    document.getElementById("stUsed").textContent=u.requests_used;
+    document.getElementById("stRem").textContent=u.requests_remaining;
+    document.getElementById("stCost").textContent="$"+Number(u.total_cost_usd).toFixed(8);
+    document.getElementById("stLimit").textContent=u.quota_limit;
+  }catch(err){showMsg("appMsg","Usage error: "+err.message,true)}
+}
+document.getElementById("btnRefresh").onclick=refreshUsage;
+
+document.getElementById("btnUpload").onclick=async()=>{
+  hideMsg("appMsg");
+  const f=document.getElementById("fileInput").files[0];
+  if(!f){showMsg("appMsg","Select an image first.",true);return}
+  const btn=document.getElementById("btnUpload");btn.disabled=true;
+  try{
+    const ext=(f.name.split(".").pop()||"jpg").toLowerCase();
+    const up=await api("/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ext})});
+    const put=await fetch(up.upload_url,{method:"PUT",headers:{"Content-Type":up.content_type},body:f});
+    if(!put.ok)throw new Error("S3 upload failed: HTTP "+put.status);
+    const sub=await api("/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({s3_key:up.s3_key})});
+    showMsg("appMsg",`Job submitted: ${sub.job_id}. Waiting...`,false);
+    for(let i=0;i<20;i++){
+      await new Promise(r=>setTimeout(r,2000));
+      const st=await api(`/jobs/${sub.job_id}`);
+      if(st.status==="COMPLETE"){
+        document.getElementById("resultBox").classList.remove("hidden");
+        document.getElementById("resPred").textContent=st.prediction;
+        document.getElementById("resConf").textContent=Number(st.confidence).toFixed(4);
+        document.getElementById("resVcpu").textContent=Number(st.vcpu_seconds).toFixed(2);
+        document.getElementById("resCost").textContent="$"+Number(st.estimated_cost).toFixed(8);
+        document.getElementById("resCam").src=st.cam_url;
+        showMsg("appMsg","Complete! Result below.",false);
+        await refreshUsage();
+        break;
+      }
+    }
+  }catch(err){showMsg("appMsg","Error: "+err.message,true)}
+  finally{btn.disabled=false}
+};
+</script>
+</body></html>
