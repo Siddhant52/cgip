@@ -18,6 +18,7 @@ QUEUE_URL = os.environ["QUEUE_URL"]
 UPLOADS_BUCKET = os.environ["UPLOADS_BUCKET"]
 RESULTS_BUCKET = os.environ["RESULTS_BUCKET"]
 JOBS_TABLE = os.environ["JOBS_TABLE"]
+QUOTAS_TABLE = os.environ["QUOTAS_TABLE"]
 
 # Fargate ap-south-1 pricing (USD per second, 1 vCPU / 2 GB task)
 VCPU_PRICE_PER_SEC = float(os.environ.get("VCPU_PRICE_PER_SEC", "0.00001293"))
@@ -29,6 +30,7 @@ TASK_GB = float(os.environ.get("TASK_GB", "2.0"))
 sqs = boto3.client("sqs")
 s3 = boto3.client("s3")
 ddb = boto3.resource("dynamodb").Table(JOBS_TABLE)
+ddb_quotas = boto3.resource("dynamodb").Table(QUOTAS_TABLE)
 cw = boto3.client("cloudwatch")
 
 
@@ -172,6 +174,16 @@ def process_message(msg, model, preprocess, cam_gen):
     )
 
     put_metrics(tenant_id, estimated_cost, vcpu_seconds)
+
+    ddb_quotas.update_item(
+        Key={
+            "tenant_id": tenant_id,
+            "day": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        },
+        UpdateExpression="ADD total_cost :c",
+        ExpressionAttributeValues={":c": Decimal(str(round(estimated_cost, 8)))},
+    )
+
     sqs.delete_message(QueueUrl=QUEUE_URL, ReceiptHandle=msg["ReceiptHandle"])
 
     print(
