@@ -2,13 +2,18 @@
 
 ## Self-serve signup + PostConfirmation trigger
 - Cognito Post-Confirmation Lambda auto-assigns custom:tenant_id = t-<sub[:8]>
-- Bug fixed: trigger request.userAttributes is a dict, normalized in onboarding.py
-- Verified with fresh user selfuser2: custom:tenant_id auto-assigned
+- Bug fixed: request.userAttributes is dict -> normalized in onboarding.py
+- Verified: selfuser2 -> custom:tenant_id = t-c143bd1a
 
 ## GET /usage
-- JWT-authenticated route returns tenant_id, day, quota_limit, requests_used, requests_remaining, total_cost_usd
+- JWT-authenticated route: tenant_id, day, quota_limit, requests_used, requests_remaining, total_cost_usd
 - Worker accumulates total_cost per tenant per day (DynamoDB quotas ADD total_cost)
 
+## Bugs hit and fixed
+- Worker crashed KeyError: 'QUOTAS_TABLE' -> added env var in ecs.tf (task def revision 6)
+- Worker AccessDeniedException on quotas UpdateItem -> added UpdateQuotaCost IAM statement to worker role
+- PostConfirmation Lambda failed (dict vs list userAttributes) -> normalized
+
 ## Verified
-- Before job: 0/5, $0
-- After 1 job: 1/5, total_cost_usd ~$0.000036
+- Before job: requests_used=0, remaining=5, total_cost_usd=0.0
+- After 1 job: requests_used=1, remaining=4, total_cost_usd ~= $0.00003559

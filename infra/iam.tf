@@ -74,6 +74,12 @@ resource "aws_iam_role_policy" "worker" {
         Resource = aws_dynamodb_table.jobs.arn
       },
       {
+        Sid      = "UpdateQuotaCost"
+        Effect   = "Allow"
+        Action   = ["dynamodb:UpdateItem"]
+        Resource = aws_dynamodb_table.quotas.arn
+      },
+      {
         Sid      = "EmitMetrics"
         Effect   = "Allow"
         Action   = ["cloudwatch:PutMetricData"]
