@@ -1,184 +1,356 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>CGIP — Cost-Governed ML Inference</title>
 <style>
-  :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--err:#ef4444}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
-  .container{max-width:860px;margin:0 auto;padding:24px 16px}
-  h1{font-size:1.5rem;margin-bottom:4px}
-  .sub{color:var(--muted);font-size:.9rem;margin-bottom:24px}
-  .card{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid #334155}
-  label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
-  input[type=text],input[type=password],input[type=email],input[type=file]{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:var(--text);font-size:.95rem}
-  button{cursor:pointer;padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#0f172a;font-weight:600;font-size:.95rem}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  button.secondary{background:#334155;color:var(--text)}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){.grid{grid-template-columns:1fr}}
-  .stat{background:#0f172a;border-radius:8px;padding:12px;border:1px solid #334155}
-  .stat .label{font-size:.75rem;color:var(--muted);text-transform:uppercase}
-  .stat .value{font-size:1.15rem;font-weight:700;margin-top:4px}
-  .msg{margin-top:12px;padding:10px;border-radius:8px;font-size:.9rem;display:none}
-  .msg.ok{display:block;background:rgba(34,197,94,.15);color:var(--ok)}
-  .msg.err{display:block;background:rgba(239,68,68,.15);color:var(--err)}
-  img.result{max-width:100%;border-radius:8px;margin-top:12px;border:1px solid #334155}
-  .hidden{display:none}
+:root{--bg:#070b16;--card:rgba(17,26,44,.78);--bd:rgba(148,163,184,.16);--tx:#e7eef9;--mu:#93a4bd;--c1:#22d3ee;--c2:#6366f1;--c3:#a855f7;--ok:#34d399;--er:#f87171;--wr:#fbbf24;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg);background-image:radial-gradient(900px 520px at 88% -12%,rgba(99,102,241,.24),transparent 60%),radial-gradient(720px 440px at -12% 18%,rgba(34,211,238,.16),transparent 55%),radial-gradient(820px 520px at 50% 112%,rgba(168,85,247,.14),transparent 62%);background-attachment:fixed}
+.wrap{max-width:1060px;margin:0 auto;padding:26px 18px 64px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#04101f;background:linear-gradient(135deg,var(--c1),var(--c2) 55%,var(--c3));box-shadow:0 10px 28px rgba(99,102,241,.35)}
+.brand h1{font-size:1.02rem;margin:0;letter-spacing:.2px}
+.brand .tag{font-size:.76rem;color:var(--mu);margin-top:2px}
+.auth-shell{min-height:calc(100vh - 120px);display:grid;place-items:center}
+.auth-card{width:min(440px,100%);background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:26px;backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(2,6,18,.55)}
+.tabs{display:flex;background:rgba(2,8,20,.55);border:1px solid var(--bd);border-radius:12px;padding:4px;margin:20px 0 16px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--mu);padding:9px;border-radius:9px;font-weight:650;cursor:pointer;transition:.2s}
+.tabs button.active{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(99,102,241,.3));box-shadow:inset 0 0 0 1px rgba(99,102,241,.4)}
+.fld{margin-top:12px}
+.fld label{display:block;font-size:.78rem;color:var(--mu);margin-bottom:6px}
+.fld input{width:100%;padding:11px 12px;border-radius:11px;border:1px solid rgba(148,163,184,.28);background:rgba(2,8,20,.55);color:var(--tx);font-size:.95rem;outline:none;transition:.2s}
+.fld input:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(34,211,238,.16)}
+.btn{cursor:pointer;border:0;border-radius:11px;padding:11px 18px;font-weight:700;font-size:.92rem;color:#04101f;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 24px rgba(99,102,241,.28);transition:.2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.ghost{background:rgba(148,163,184,.12);color:var(--tx);box-shadow:none;border:1px solid var(--bd);font-weight:600}
+.btn.ghost:hover{background:rgba(148,163,184,.2)}
+.btn.sm{padding:7px 12px;font-size:.8rem;border-radius:9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.msg{display:none;margin-top:14px;padding:10px 12px;border-radius:10px;font-size:.86rem}
+.msg.ok{display:block;background:rgba(52,211,153,.13);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+.msg.err{display:block;background:rgba(248,113,113,.13);color:var(--er);border:1px solid rgba(248,113,113,.32)}
+.hint{font-size:.76rem;color:var(--mu);margin-top:10px;line-height:1.45}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(7,11,22,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
+.topbar-in{max-width:1060px;margin:0 auto;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chip{display:flex;align-items:center;gap:10px;background:rgba(15,23,42,.7);border:1px solid var(--bd);border-radius:999px;padding:6px 8px}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:800;color:#04101f;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.uname{font-size:.86rem;font-weight:650}
+.sec-head{display:flex;align-items:center;gap:10px;margin-top:6px}
+.sec-head h2{margin:0;font-size:.95rem}
+.sec-head .grow{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0 18px}
+.stat{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:15px 16px}
+.stat::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2),transparent)}
+.stat .k{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mu)}
+.stat .v{font-size:1.3rem;font-weight:780;margin-top:6px}
+.stat .bar{height:6px;border-radius:99px;background:rgba(148,163,184,.18);margin-top:10px;overflow:hidden}
+.stat .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .5s}
+.main{display:grid;grid-template-columns:1.02fr .98fr;gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:18px}
+.panel h2{margin:0 0 12px;font-size:.92rem;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c1);box-shadow:0 0 12px var(--c1)}
+.dz{border:1.6px dashed rgba(148,163,184,.42);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:rgba(2,8,20,.35);transition:.2s}
+.dz:hover,.dz.over{border-color:var(--c1);background:rgba(34,211,238,.07)}
+.dz .ico{font-size:1.8rem}
+.dz .t1{font-weight:650;margin-top:6px;font-size:.92rem}
+.dz .t2{color:var(--mu);font-size:.78rem;margin-top:4px}
+.preview{display:none;margin-top:12px;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.preview img{display:block;width:100%;max-height:190px;object-fit:cover}
+.status{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.85rem;border:1px solid;line-height:1.35;word-break:break-word}
+.status.info{display:block;background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.35);color:#a5f3fc}
+.status.ok{display:block;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.35);color:var(--ok)}
+.status.err{display:block;background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.35);color:var(--er)}
+.empty{text-align:center;color:var(--mu);padding:34px 12px;font-size:.88rem;line-height:1.5}
+.empty .ico{font-size:2.1rem;display:block;margin-bottom:8px}
+.res-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.res{background:rgba(2,8,20,.45);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.res .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
+.res .v{font-size:1.05rem;font-weight:750;margin-top:4px}
+.cam-wrap{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--bd);display:none}
+.cam-wrap img{display:block;width:100%;transition:transform .3s}
+.cam-wrap:hover img{transform:scale(1.02)}
+.cam-badge{position:absolute;top:10px;left:10px;font-size:.68rem;font-weight:700;letter-spacing:.06em;background:rgba(2,8,20,.72);border:1px solid var(--bd);padding:4px 8px;border-radius:99px;color:#a5f3fc}
+.pill{display:none;align-items:center;gap:6px;font-size:.7rem;font-weight:750;letter-spacing:.06em;color:var(--ok);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35);padding:4px 9px;border-radius:99px;margin-left:auto}
+.toasts{position:fixed;top:16px;right:16px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.toast{min-width:230px;max-width:340px;padding:12px 14px;border-radius:12px;background:#0f1a2e;border:1px solid var(--bd);box-shadow:0 18px 44px rgba(0,0,0,.5);font-size:.86rem;opacity:0;transform:translateX(16px);transition:.25s}
+.toast.show{opacity:1;transform:none}
+.toast.ok{border-color:rgba(52,211,153,.5)}
+.toast.err{border-color:rgba(248,113,113,.55)}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#04101f;border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:6px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.foot{text-align:center;color:var(--mu);font-size:.76rem;margin-top:28px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}}
 </style>
-</head><body>
-<div class="container">
-  <h1>CGIP — Cost-Governed ML Inference</h1>
-  <div class="sub">JWT auth · daily quota · MobileNetV2 + Grad-CAM · per-tenant cost</div>
-
-  <div class="card" id="authCard">
-    <div class="row" style="margin-top:0;margin-bottom:12px">
-      <button id="tabLogin" class="secondary">Login</button>
-      <button id="tabSignup">Sign Up</button>
-    </div>
-    <div id="loginPane">
-      <label>Username</label><input type="text" id="loginUser" value="selfuser2"/>
-      <label>Password</label><input type="password" id="loginPass" value="SelfUser123!"/>
-      <div class="row"><button id="btnLogin">Login</button></div>
-    </div>
-    <div id="signupPane" class="hidden">
-      <label>Username</label><input type="text" id="suUser" placeholder="newuser"/>
-      <label>Email</label><input type="email" id="suEmail" placeholder="newuser@example.com"/>
-      <label>Password (min 8)</label><input type="password" id="suPass"/>
-      <div class="row"><button id="btnSignup">Create Account</button></div>
-      <label style="margin-top:14px">Confirmation Code</label><input type="text" id="suCode" placeholder="123456"/>
-      <div class="row"><button id="btnConfirm" class="secondary">Confirm</button></div>
-    </div>
-    <div class="msg" id="authMsg"></div>
-  </div>
-
-  <div class="card hidden" id="appCard">
-    <div class="row" style="margin-top:0;justify-content:space-between">
-      <div><strong id="whoami">-</strong></div>
-      <button class="secondary" id="btnLogout">Logout</button>
-    </div>
-    <div class="grid" style="margin-top:14px">
-      <div class="stat"><div class="label">Requests Used</div><div class="value" id="stUsed">-</div></div>
-      <div class="stat"><div class="label">Remaining</div><div class="value" id="stRem">-</div></div>
-      <div class="stat"><div class="label">Today Cost (USD)</div><div class="value" id="stCost">-</div></div>
-      <div class="stat"><div class="label">Quota Limit</div><div class="value" id="stLimit">-</div></div>
-    </div>
-    <div class="row" style="margin-top:16px">
-      <input type="file" id="fileInput" accept="image/jpeg,image/png"/>
-      <button id="btnUpload">Upload & Analyze</button>
-      <button id="btnRefresh" class="secondary">Refresh Usage</button>
-    </div>
-    <div class="msg" id="appMsg"></div>
-    <div id="resultBox" class="hidden" style="margin-top:16px">
-      <div class="grid">
-        <div class="stat"><div class="label">Prediction Class</div><div class="value" id="resPred">-</div></div>
-        <div class="stat"><div class="label">Confidence</div><div class="value" id="resConf">-</div></div>
-        <div class="stat"><div class="label">vCPU Seconds</div><div class="value" id="resVcpu">-</div></div>
-        <div class="stat"><div class="label">Estimated Cost</div><div class="value" id="resCost">-</div></div>
+</head>
+<body>
+<div class="wrap" id="authScreen">
+  <div class="auth-shell">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="logo">C</div>
+        <div>
+          <h1>CGIP</h1>
+          <div class="tag">Cost-Governed ML Inference on AWS</div>
+        </div>
       </div>
-      <img id="resCam" class="result" alt="Grad-CAM"/>
+      <div class="tabs">
+        <button id="tabLogin" class="active">Login</button>
+        <button id="tabSignup">Sign Up</button>
+      </div>
+      <div id="loginPane">
+        <div class="fld"><label>Username</label><input type="text" id="loginUser" autocomplete="username" placeholder="siddhant21"/></div>
+        <div class="fld"><label>Password</label><input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••"/></div>
+        <div class="row"><button class="btn" id="btnLogin">Login</button></div>
+      </div>
+      <div id="signupPane" class="hidden">
+        <div class="fld"><label>Username</label><input type="text" id="suUser" placeholder="newuser"/></div>
+        <div class="fld"><label>Email</label><input type="email" id="suEmail" placeholder="newuser@example.com"/></div>
+        <div class="fld"><label>Password (min 8 chars)</label><input type="password" id="suPass"/></div>
+        <div class="row"><button class="btn" id="btnSignup">Create account</button></div>
+        <div class="hint">Confirm code milega — email ya CLI: <code>aws cognito-idp admin-confirm-sign-up --user-pool-id ... --username &lt;user&gt;</code></div>
+        <div class="fld"><label>Confirmation code</label><input type="text" id="suCode" placeholder="123456"/></div>
+        <div class="row"><button class="btn ghost" id="btnConfirm">Confirm account</button></div>
+      </div>
+      <div class="msg" id="authMsg"></div>
     </div>
   </div>
 </div>
+<div id="appScreen" class="hidden">
+  <div class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <div class="logo">C</div>
+        <div>
+          <h1>CGIP</h1>
+          <div class="tag">Cost-Governed ML Inference</div>
+        </div>
+      </div>
+      <div class="chip">
+        <div class="avatar" id="avatar">S</div>
+        <span class="uname" id="whoami">user</span>
+        <button class="btn ghost sm" id="btnLogout">Logout</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Usage &amp; quota</h2>
+      <div class="grow"></div>
+      <button class="btn ghost sm" id="btnRefresh">Refresh usage</button>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="k">Requests used</div>
+        <div class="v" id="stUsed">–</div>
+        <div class="bar"><i id="quotaBar"></i></div>
+      </div>
+      <div class="stat"><div class="k">Remaining</div><div class="v" id="stRem">–</div></div>
+      <div class="stat"><div class="k">Today cost (USD)</div><div class="v" id="stCost">–</div></div>
+      <div class="stat"><div class="k">Quota limit</div><div class="v" id="stLimit">–</div></div>
+    </div>
+    <div class="main">
+      <section class="panel">
+        <h2><span class="dot"></span> Analyze an image</h2>
+        <div class="dz" id="dz">
+          <div class="ico">📤</div>
+          <div class="t1">Drop an image here or click to browse</div>
+          <div class="t2" id="dzHint">JPG / PNG · up to ~10 MB recommended</div>
+        </div>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png" class="hidden"/>
+        <div class="preview" id="preview"><img id="previewImg" alt="Selected image"/></div>
+        <div class="row">
+          <button class="btn" id="btnAnalyze">Upload &amp; Analyze</button>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="hint">Flow: presigned S3 upload → POST /jobs (quota-checked) → SQS → Fargate worker → MobileNetV2 + Grad-CAM → DynamoDB + CloudWatch.</div>
+      </section>
+      <section class="panel">
+        <h2><span class="dot"></span> Result <span class="pill" id="resPill">COMPLETE</span></h2>
+        <div class="empty" id="resEmpty"><span class="ico">🖼️</span><span id="resEmptyText">Upload an image to run inference.</span></div>
+        <div id="resBody" class="hidden">
+          <div class="res-grid">
+            <div class="res"><div class="k">Prediction class</div><div class="v" id="resPred">–</div></div>
+            <div class="res"><div class="k">Confidence</div><div class="v" id="resConf">–</div></div>
+            <div class="res"><div class="k">vCPU seconds</div><div class="v" id="resVcpu">–</div></div>
+            <div class="res"><div class="k">Estimated cost</div><div class="v" id="resCost">–</div></div>
+          </div>
+          <div class="cam-wrap" id="camWrap"><span class="cam-badge">GRAD-CAM</span><img id="camImg" alt="Grad-CAM heatmap"/></div>
+        </div>
+      </section>
+    </div>
+    <div class="foot">CGIP v1.1 · JWT auth · daily quota · cost attribution per tenant</div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
 <script>
 const CONFIG={REGION:"__REGION__",CLIENT_ID:"__CLIENT_ID__",API_URL:"__API_URL__"};
 const COGNITO_URL=`https://cognito-idp.${CONFIG.REGION}.amazonaws.com/`;
-let ID_TOKEN=null;
+const state={token:null,user:null,file:null,busy:false};
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-function showMsg(id,t,err){const e=document.getElementById(id);e.textContent=t;e.className="msg "+(err?"err":"ok")}
-function hideMsg(id){document.getElementById(id).className="msg"}
+function toast(msg,kind){
+  const el=document.createElement('div');
+  el.className='toast '+(kind==='ok'?'ok':kind==='err'?'err':'');
+  el.textContent=msg;
+  $('toasts').appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),300)},4200);
+}
+function authMsg(msg,err){const e=$('authMsg');if(!msg){e.className='msg';e.textContent='';return}e.textContent=msg;e.className='msg '+(err?'err':'ok')}
+function setStatus(msg,kind){const s=$('status');if(!msg){s.className='status';s.textContent='';return}s.className='status '+kind;s.textContent=msg}
 
 async function cognitoCall(target,body){
-  const res=await fetch(COGNITO_URL,{method:"POST",headers:{"Content-Type":"application/x-amz-json-1.1","X-Amz-Target":`AWSCognitoIdentityProviderService.${target}`},body:JSON.stringify(body)});
+  const res=await fetch(COGNITO_URL,{method:'POST',headers:{'Content-Type':'application/x-amz-json-1.1','X-Amz-Target':'AWSCognitoIdentityProviderService.'+target},body:JSON.stringify(body)});
   const data=await res.json();
-  if(!res.ok)throw new Error(data.message||data.__type||"Cognito error");
+  if(!res.ok) throw new Error(data.message||data.__type||'Cognito error');
   return data;
 }
-
-document.getElementById("tabLogin").onclick=()=>{document.getElementById("loginPane").classList.remove("hidden");document.getElementById("signupPane").classList.add("hidden");document.getElementById("tabLogin").className="";document.getElementById("tabSignup").className="secondary"};
-document.getElementById("tabSignup").onclick=()=>{document.getElementById("signupPane").classList.remove("hidden");document.getElementById("loginPane").classList.add("hidden");document.getElementById("tabSignup").className="";document.getElementById("tabLogin").className="secondary"};
-
-document.getElementById("btnSignup").onclick=async()=>{
-  hideMsg("authMsg");
-  try{
-    const u=document.getElementById("suUser").value.trim(),e=document.getElementById("suEmail").value.trim(),p=document.getElementById("suPass").value;
-    const d=await cognitoCall("SignUp",{ClientId:CONFIG.CLIENT_ID,Username:u,Password:p,UserAttributes:[{Name:"email",Value:e}]});
-    showMsg("authMsg",`Signup OK for ${u}. Confirmation code email/CLI se milega. UserSub: ${d.UserSub}`,false);
-  }catch(err){showMsg("authMsg","Signup failed: "+err.message,true)}
-};
-
-document.getElementById("btnConfirm").onclick=async()=>{
-  hideMsg("authMsg");
-  try{
-    const u=document.getElementById("suUser").value.trim(),c=document.getElementById("suCode").value.trim();
-    await cognitoCall("ConfirmSignUp",{ClientId:CONFIG.CLIENT_ID,Username:u,ConfirmationCode:c});
-    showMsg("authMsg",`Account ${u} confirmed! Ab Login karo.`,false);
-  }catch(err){showMsg("authMsg","Confirm failed: "+err.message,true)}
-};
-
-document.getElementById("btnLogin").onclick=async()=>{
-  hideMsg("authMsg");
-  try{
-    const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;
-    const d=await cognitoCall("InitiateAuth",{ClientId:CONFIG.CLIENT_ID,AuthFlow:"USER_PASSWORD_AUTH",AuthParameters:{USERNAME:u,PASSWORD:p}});
-    ID_TOKEN=d.AuthenticationResult.IdToken;
-    document.getElementById("whoami").textContent=u;
-    document.getElementById("authCard").classList.add("hidden");
-    document.getElementById("appCard").classList.remove("hidden");
-    await refreshUsage();
-  }catch(err){showMsg("authMsg","Login failed: "+err.message,true)}
-};
-
-document.getElementById("btnLogout").onclick=()=>{ID_TOKEN=null;document.getElementById("appCard").classList.add("hidden");document.getElementById("authCard").classList.remove("hidden")};
-
 async function api(path,opts={}){
-  const res=await fetch(CONFIG.API_URL+path,{...opts,headers:{...(opts.headers||{}),"Authorization":`Bearer ${ID_TOKEN}`}});
-  const t=await res.text();let d={};try{d=JSON.parse(t)}catch{d={raw:t}}
-  if(!res.ok)throw new Error(d.error||d.message||`HTTP ${res.status}`);
-  return d;
+  const res=await fetch(CONFIG.API_URL+path,{...opts,headers:{...(opts.headers||{}),'Authorization':'Bearer '+state.token}});
+  const text=await res.text();
+  let data={}; try{data=JSON.parse(text)}catch{data={raw:text}}
+  if(!res.ok) throw new Error(data.error||data.message||('HTTP '+res.status));
+  return data;
 }
-
+function showTab(t){
+  const login=t==='login';
+  $('loginPane').classList.toggle('hidden',!login);
+  $('signupPane').classList.toggle('hidden',login);
+  $('tabLogin').classList.toggle('active',login);
+  $('tabSignup').classList.toggle('active',!login);
+  authMsg('');
+}
+function resetResults(msg){
+  $('camWrap').style.display='none';
+  $('resBody').classList.add('hidden');
+  $('resEmpty').classList.remove('hidden');
+  $('resEmptyText').textContent=msg||'Upload an image to run inference.';
+  $('resPill').style.display='none';
+  setStatus('');
+}
+async function login(){
+  authMsg('');
+  try{
+    const u=$('loginUser').value.trim(), p=$('loginPass').value;
+    if(!u||!p) throw new Error('Enter username and password');
+    const d=await cognitoCall('InitiateAuth',{ClientId:CONFIG.CLIENT_ID,AuthFlow:'USER_PASSWORD_AUTH',AuthParameters:{USERNAME:u,PASSWORD:p}});
+    state.token=d.AuthenticationResult.IdToken; state.user=u;
+    $('whoami').textContent=u; $('avatar').textContent=u.slice(0,1).toUpperCase();
+    $('authScreen').classList.add('hidden'); $('appScreen').classList.remove('hidden');
+    resetResults('Upload an image to run inference.');
+    await refreshUsage();
+  }catch(e){ authMsg('Login failed: '+e.message, true); }
+}
+async function signup(){
+  authMsg('');
+  try{
+    const u=$('suUser').value.trim(), em=$('suEmail').value.trim(), p=$('suPass').value;
+    if(!u||!em||!p) throw new Error('Fill all signup fields');
+    const d=await cognitoCall('SignUp',{ClientId:CONFIG.CLIENT_ID,Username:u,Password:p,UserAttributes:[{Name:'email',Value:em}]});
+    authMsg('Signup created for '+u+'. Sub: '+d.UserSub+' — confirm karo.',false);
+  }catch(e){authMsg('Signup failed: '+e.message,true)}
+}
+async function confirmSignup(){
+  authMsg('');
+  try{
+    const u=$('suUser').value.trim(), c=$('suCode').value.trim();
+    if(!u||!c) throw new Error('Enter username and code');
+    await cognitoCall('ConfirmSignUp',{ClientId:CONFIG.CLIENT_ID,Username:u,ConfirmationCode:c});
+    authMsg('Account '+u+' confirmed — login now.',false);
+  }catch(e){authMsg('Confirm failed: '+e.message,true)}
+}
+function logout(){
+  state.token=null;state.user=null;state.file=null;
+  $('appScreen').classList.add('hidden');$('authScreen').classList.remove('hidden');
+  $('preview').style.display='none'; $('fileInput').value='';
+  authMsg('');
+}
 async function refreshUsage(){
   try{
-    const u=await api("/usage");
-    document.getElementById("stUsed").textContent=u.requests_used;
-    document.getElementById("stRem").textContent=u.requests_remaining;
-    document.getElementById("stCost").textContent="$"+Number(u.total_cost_usd).toFixed(8);
-    document.getElementById("stLimit").textContent=u.quota_limit;
-  }catch(err){showMsg("appMsg","Usage error: "+err.message,true)}
+    const u=await api('/usage');
+    $('stUsed').textContent=u.requests_used;
+    $('stRem').textContent=u.requests_remaining;
+    $('stCost').textContent='$'+Number(u.total_cost_usd).toFixed(8);
+    $('stLimit').textContent=u.quota_limit;
+    const pct=u.quota_limit?Math.min(100,(u.requests_used/u.quota_limit)*100):0;
+    const bar=$('quotaBar'); bar.style.width=pct+'%';
+    bar.style.background=u.requests_remaining<=0?'linear-gradient(90deg,#f87171,#fbbf24)':'linear-gradient(90deg,var(--c1),var(--c2))';
+  }catch(e){toast('Usage: '+e.message,'err')}
 }
-document.getElementById("btnRefresh").onclick=refreshUsage;
-
-document.getElementById("btnUpload").onclick=async()=>{
-  hideMsg("appMsg");
-  const f=document.getElementById("fileInput").files[0];
-  if(!f){showMsg("appMsg","Select an image first.",true);return}
-  const btn=document.getElementById("btnUpload");btn.disabled=true;
+function renderResult(st){
+  $('resEmpty').classList.add('hidden');
+  $('resBody').classList.remove('hidden');
+  $('resPred').textContent=st.prediction;
+  $('resConf').textContent=Number(st.confidence).toFixed(4);
+  $('resVcpu').textContent=Number(st.vcpu_seconds).toFixed(2)+' s';
+  $('resCost').textContent='$'+Number(st.estimated_cost).toFixed(8);
+  $('camImg').src=st.cam_url;
+  $('camWrap').style.display='block';
+  $('resPill').style.display='inline-flex';
+}
+function pickFile(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(!['jpg','jpeg','png'].includes(ext)){toast('Only jpg / jpeg / png allowed','err');return}
+  state.file=f;
+  $('dzHint').textContent=f.name+' · '+(f.size/1048576).toFixed(2)+' MB';
+  $('preview').style.display='block';
+  $('previewImg').src=URL.createObjectURL(f);
+}
+async function analyze(){
+  if(state.busy) return;
+  if(!state.file){toast('Choose an image first','err');return}
+  const f=state.file;
+  const ext=(f.name.split('.').pop()||'jpg').toLowerCase();
+  if(!['jpg','jpeg','png'].includes(ext)){toast('Only jpg / jpeg / png allowed','err');return}
+  state.busy=true;
+  const btn=$('btnAnalyze'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Working…';
+  $('camWrap').style.display='none';
+  $('resBody').classList.add('hidden');
+  $('resEmpty').classList.remove('hidden');
+  $('resEmptyText').textContent='Processing your image…';
+  $('resPill').style.display='none';
   try{
-    const ext=(f.name.split(".").pop()||"jpg").toLowerCase();
-    const up=await api("/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ext})});
-    const put=await fetch(up.upload_url,{method:"PUT",headers:{"Content-Type":up.content_type},body:f});
-    if(!put.ok)throw new Error("S3 upload failed: HTTP "+put.status);
-    const sub=await api("/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({s3_key:up.s3_key})});
-    showMsg("appMsg",`Job submitted: ${sub.job_id}. Waiting...`,false);
-    for(let i=0;i<20;i++){
-      await new Promise(r=>setTimeout(r,2000));
-      const st=await api(`/jobs/${sub.job_id}`);
-      if(st.status==="COMPLETE"){
-        document.getElementById("resultBox").classList.remove("hidden");
-        document.getElementById("resPred").textContent=st.prediction;
-        document.getElementById("resConf").textContent=Number(st.confidence).toFixed(4);
-        document.getElementById("resVcpu").textContent=Number(st.vcpu_seconds).toFixed(2);
-        document.getElementById("resCost").textContent="$"+Number(st.estimated_cost).toFixed(8);
-        document.getElementById("resCam").src=st.cam_url;
-        showMsg("appMsg","Complete! Result below.",false);
-        await refreshUsage();
-        break;
-      }
+    setStatus('Requesting upload URL…','info');
+    const up=await api('/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ext})});
+    setStatus('Uploading image to S3…','info');
+    const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':up.content_type},body:f});
+    if(!put.ok) throw new Error('S3 upload failed (HTTP '+put.status+')');
+    setStatus('Submitting job…','info');
+    const sub=await api('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s3_key:up.s3_key})});
+    setStatus('Queued: '+sub.job_id.slice(0,8)+'… waiting for worker','info');
+    let done=false;
+    for(let i=0;i<30;i++){
+      await sleep(2000);
+      const st=await api('/jobs/'+sub.job_id);
+      if(st.status==='COMPLETE'){renderResult(st);setStatus('Analysis complete','ok');toast('Analysis complete','ok');await refreshUsage();done=true;break}
     }
-  }catch(err){showMsg("appMsg","Error: "+err.message,true)}
-  finally{btn.disabled=false}
-};
+    if(!done){setStatus('Still processing — worker may be starting up. Try Refresh usage.','err');$('resEmptyText').textContent='No result yet — job still processing.';}
+  }catch(e){
+    const m=e.message||String(e);
+    setStatus(m,'err'); toast(m,'err'); $('resEmptyText').textContent='No result yet.';
+  }finally{
+    state.busy=false; btn.disabled=false; btn.textContent='Upload & Analyze';
+  }
+}
+$('tabLogin').onclick=()=>showTab('login');
+$('tabSignup').onclick=()=>showTab('signup');
+$('btnSignup').onclick=signup;
+$('btnConfirm').onclick=confirmSignup;
+$('btnLogin').onclick=login;
+$('btnLogout').onclick=logout;
+$('btnRefresh').onclick=refreshUsage;
+$('btnAnalyze').onclick=analyze;
+$('fileInput').onchange=()=>{if($('fileInput').files[0])pickFile($('fileInput').files[0])};
+const dz=$('dz');
+dz.onclick=()=>$('fileInput').click();
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};
+dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)pickFile(f)};
 </script>
-</body></html>
+</body>
+</html>
