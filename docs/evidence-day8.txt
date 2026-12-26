@@ -1,0 +1,14 @@
+# Day 8 - Self-serve onboarding + usage tracking
+
+## Self-serve signup + PostConfirmation trigger
+- Cognito Post-Confirmation Lambda auto-assigns custom:tenant_id = t-<sub[:8]>
+- Bug fixed: trigger request.userAttributes is a dict, normalized in onboarding.py
+- Verified with fresh user selfuser2: custom:tenant_id auto-assigned
+
+## GET /usage
+- JWT-authenticated route returns tenant_id, day, quota_limit, requests_used, requests_remaining, total_cost_usd
+- Worker accumulates total_cost per tenant per day (DynamoDB quotas ADD total_cost)
+
+## Verified
+- Before job: 0/5, $0
+- After 1 job: 1/5, total_cost_usd ~$0.000036
