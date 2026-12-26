@@ -21,6 +21,7 @@ resource "aws_ecs_task_definition" "worker" {
         { name = "UPLOADS_BUCKET", value = aws_s3_bucket.uploads.bucket },
         { name = "RESULTS_BUCKET", value = aws_s3_bucket.results.bucket },
         { name = "JOBS_TABLE", value = aws_dynamodb_table.jobs.name },
+        { name = "QUOTAS_TABLE", value = aws_dynamodb_table.quotas.name },
         { name = "TASK_VCPU", value = "1.0" },
         { name = "TASK_GB", value = "2.0" }
       ]
